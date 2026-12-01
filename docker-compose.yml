@@ -43,5 +43,24 @@ services:
     security_opt:
       - no-new-privileges:true
 
+  # Site web : nginx non-root. http://localhost:5173 (seulement depuis cette machine).
+  # L'URL de l'API est publique par nature (elle est dans le bundle et dans la CSP).
+  web:
+    build:
+      context: ./web
+      args:
+        VITE_API_URL: http://localhost:8080
+    ports:
+      - "127.0.0.1:5173:8080"
+    depends_on:
+      - api
+    read_only: true
+    tmpfs:
+      - /tmp
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+
 volumes:
   db-data:
