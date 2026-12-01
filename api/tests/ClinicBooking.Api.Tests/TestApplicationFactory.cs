@@ -20,7 +20,8 @@ public class TestApplicationFactory : WebApplicationFactory<Program>
     private readonly int _authPermitLimit;
     private readonly string _databaseName = $"clinic-booking-tests-{Guid.NewGuid():N}";
 
-    public TestApplicationFactory() : this(5)
+    // Keep unrelated integration tests below the threshold; rate-limit tests opt in to their own limit.
+    public TestApplicationFactory() : this(1000)
     {
     }
 

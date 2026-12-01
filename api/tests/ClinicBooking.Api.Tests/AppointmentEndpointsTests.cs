@@ -305,7 +305,7 @@ public sealed class AppointmentEndpointsTests
     [Fact]
     public async Task Login_ReturnsTooManyRequestsAfterConfiguredLimit()
     {
-        using var factory = new TestApplicationFactory();
+        using var factory = new TestApplicationFactory(authPermitLimit: 5);
         using var client = factory.CreateClient();
         var request = new { email = "missing@example.test", password = "invalid-password" };
         var responses = new List<HttpResponseMessage>();
