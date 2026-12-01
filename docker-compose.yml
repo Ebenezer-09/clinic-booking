@@ -30,6 +30,11 @@ services:
       Jwt__Issuer: ${JWT_ISSUER:-ClinicBooking}
       Jwt__Audience: ${JWT_AUDIENCE:-ClinicBooking}
       Database__MigrateOnStartup: "true"
+      Seed__Enabled: ${SEED_ENABLED:-false}
+      Seed__DoctorPassword: ${SEED_DOCTOR_PASSWORD:-}
+      Cors__AllowedOrigins__0: ${CORS_ALLOWED_ORIGIN:-http://localhost:5173}
+      RateLimiting__Auth__PermitLimit: ${AUTH_RATE_LIMIT_PERMIT_LIMIT:-5}
+      RateLimiting__Auth__WindowSeconds: ${AUTH_RATE_LIMIT_WINDOW_SECONDS:-60}
     ports:
       - "127.0.0.1:8080:8080"
     depends_on:
