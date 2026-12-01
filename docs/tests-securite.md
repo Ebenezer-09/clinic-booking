@@ -51,8 +51,10 @@ la livraison ; la présence d'un test ne prouve pas encore le succès du contrô
 
 ## Fabrique, données et contrôles positifs
 
-- Réutilisation de **`AuthTestApplicationFactory`**, EF Core InMemory, sans nouvelle
-  dépendance. Une nouvelle fabrique et une nouvelle base par cas xUnit isolent les
+- Réutilisation de **`AuthTestApplicationFactory`** et EF Core InMemory. La référence
+  déjà transitive à EF Core Relational est explicitement alignée en 10.0.14 avec
+  l'API : cela évite `MSB3277` après la mise à jour de Design, dont les dépendances
+  sont privées dans l'API. Une nouvelle fabrique et une nouvelle base par cas isolent les
   données et les compteurs de débit.
 - Utilisateurs et rôles créés par `UserManager` / `RoleManager` de l'application.
   Mots de passe générés à l'exécution, aucune valeur réelle enregistrée.
@@ -63,7 +65,8 @@ la livraison ; la présence d'un test ne prouve pas encore le succès du contrô
   la requête : il dépasse la tolérance de 30 secondes. La clé n'est jamais affichée.
 - BOLA lecture : le propriétaire reçoit d'abord 200. BOLA annulation : un DELETE
   autorisé renvoie aussi 204 et passe la ligne à Cancelled avant l'attaque. Une
-  route absente ne peut donc pas suffire à faire passer ces tests.
+  route absente ne peut donc pas suffire à faire passer ces tests. La réponse 404
+  ne doit pas non plus exposer les identifiants du patient ou du médecin du RDV étranger.
 - La liste doit contenir un vrai RDV de A : une liste toujours vide est un échec.
 - Les scénarios de rôle et de validation commencent par une création autorisée 201.
 - Le TestServer reçoit un pair réseau fixe `192.0.2.42` (adresse de documentation).

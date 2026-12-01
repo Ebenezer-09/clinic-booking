@@ -62,6 +62,14 @@ Le premier run actualisé de #43 a révélé `CS1705` : l'API référençait EF 
 puis nouveau checkout de main et nouvelle pipeline. Aucun build rouge n'a été
 forcé au merge et aucune dépendance n'a été désactivée pour masquer cette erreur.
 
+Le contrôle local suivant a montré un avertissement `MSB3277` restant sur
+Relational 10.0.12/10.0.14. La PR de tests déclare explicitement la version 10.0.14
+de ce composant déjà transitif, afin que le projet de tests référence la même
+version que l'API. Il ne s'agit pas d'ajouter une fonctionnalité ou de contourner
+un scanner : le run local suivant compile sans cet avertissement et conserve le
+résultat attendu **19 réussis / 14 échoués**. Tous les échecs concernent uniquement
+`AppointmentSecurityTests`, aucune régression des tests existants n'a été masquée.
+
 - #39 : revue de reprise publiée le 1er décembre. Le head est encore celui du
   correctif Docker de novembre. La séparation `remediation-propose` sans secrets /
   `remediation-open-pr` sans build, désormais demandée à Hajar, n'est pas livrée.

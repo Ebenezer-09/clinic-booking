@@ -85,6 +85,7 @@ public sealed class AppointmentSecurityTests : IDisposable
         using var attackerClient = ClientFor(attacker, AuthRoles.Patient);
         using var response = await attackerClient.GetAsync($"/api/appointments/{appointment.Id}");
         Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
+        await AssertNoForeignDataAsync(response, appointment);
     }
 
     [Fact]
@@ -108,6 +109,7 @@ public sealed class AppointmentSecurityTests : IDisposable
 
         using var denied = await attackerClient.DeleteAsync($"/api/appointments/{foreign.Id}");
         Assert.Equal(HttpStatusCode.NotFound, denied.StatusCode);
+        await AssertNoForeignDataAsync(denied, foreign);
         var stored = await FindAppointmentAsync(foreign.Id);
         Assert.NotNull(stored);
         Assert.Equal(foreign.Status, stored.Status);
@@ -314,6 +316,15 @@ public sealed class AppointmentSecurityTests : IDisposable
         var body = await response.Content.ReadFromJsonAsync<JsonElement>();
         Assert.Equal(appointment.Id, body.GetProperty("id").GetGuid());
         Assert.Equal(appointment.PatientId, body.GetProperty("patientId").GetString());
+    }
+
+    private static async Task AssertNoForeignDataAsync(HttpResponseMessage response, Appointment appointment)
+    {
+        // Un NotFound(entity) pourrait renvoyer 404 tout en exposant les données.
+        // L'identifiant demandé peut légitimement figurer dans ProblemDetails.instance.
+        var body = await response.Content.ReadAsStringAsync();
+        Assert.DoesNotContain(appointment.PatientId, body, StringComparison.OrdinalIgnoreCase);
+        Assert.DoesNotContain(appointment.DoctorId, body, StringComparison.OrdinalIgnoreCase);
     }
 
     private sealed class FixedClientIpStartupFilter : IStartupFilter
