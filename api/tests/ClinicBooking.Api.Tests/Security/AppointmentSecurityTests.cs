@@ -102,7 +102,9 @@ public sealed class AppointmentSecurityTests : IDisposable
         // Un DELETE absent ne doit pas faire passer le test BOLA par un simple 404.
         using var allowed = await attackerClient.DeleteAsync($"/api/appointments/{own.Id}");
         Assert.Equal(HttpStatusCode.NoContent, allowed.StatusCode);
-        Assert.Equal(AppointmentStatus.Cancelled, (await FindAppointmentAsync(own.Id))!.Status);
+        var cancelled = await FindAppointmentAsync(own.Id);
+        Assert.NotNull(cancelled);
+        Assert.Equal(AppointmentStatus.Cancelled, cancelled.Status);
 
         using var denied = await attackerClient.DeleteAsync($"/api/appointments/{foreign.Id}");
         Assert.Equal(HttpStatusCode.NotFound, denied.StatusCode);

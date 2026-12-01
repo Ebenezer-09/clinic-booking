@@ -33,15 +33,35 @@ Commande utilisée, depuis la racine de la branche, avec le SDK temporaire :
 ```
 
 Le fichier TRX local est temporaire et n'est pas commité. Le run GitHub de la PR
-draft fournira une preuve durable du rouge initial. Après intégration des endpoints,
-conserver également le run vert et une capture du tableau des checks.
+draft fournit une preuve durable du rouge initial :
+[CI #47, 33 tests dont 14 échecs attendus](https://github.com/securestack-team/clinic-booking/actions/runs/46636193937).
+[Capture du run rouge](../captures/appointments-security-2026-12-01-rouge.png).
+Les logs GitHub confirment eux aussi 19 réussites et 14 échecs. Après intégration
+des endpoints, conserver également le run vert et une capture du tableau des checks.
 
 ## Dépendances et revues
 
-- Dependabot : les PR #40–45 sont relues une par une. #40 (Actions) a été validée
-  après relance des workflows le 1er décembre et fusionnée en `49a8435`.
-  Les PR NuGet sont remises sur le nouveau `main`, puis testées avant leur fusion.
-  Leur état final est complété après chaque validation.
+Les six PR Dependabot ciblées sont traitées, avec les statuts suivants :
+
+| PR | Mise à jour proposée | Décision réelle au 1er décembre |
+|---|---|---|
+| [#40](https://github.com/securestack-team/clinic-booking/pull/40) | Actions GitHub groupées | Relue et mergée après relance verte des workflows ; commit `49a8435` |
+| [#41](https://github.com/securestack-team/clinic-booking/pull/41) | JwtBearer 10.0.14 | Remise sur main, checks verts, approuvée et mergée en `1befa31` |
+| [#42](https://github.com/securestack-team/clinic-booking/pull/42) | Identity.EntityFrameworkCore 10.0.14 | Fermée par Dependabot, sans merge : « updatable in another way » |
+| [#43](https://github.com/securestack-team/clinic-booking/pull/43) | EF Core Design 10.0.14 | Mergée en `2eef927` après la #44 et une nouvelle validation verte |
+| [#44](https://github.com/securestack-team/clinic-booking/pull/44) | EF Core InMemory 10.0.14 | Remise sur main, checks verts, approuvée et mergée en `ef50aa0` |
+| [#45](https://github.com/securestack-team/clinic-booking/pull/45) | Provider Npgsql | Fermée par Dependabot, sans merge : « updatable in another way » |
+
+Le rebase de #42 a d'abord été demandé au bot. Son conflit a ensuite été résolu par
+une fusion normale de main, sans force-push et en conservant les versions déjà
+validées ; le bot a fermé sa PR avant toute fusion dans main. La fermeture de
+#42/#45 ne signifie **pas** que leurs versions proposées ont été installées.
+
+Le premier run actualisé de #43 a révélé `CS1705` : l'API référençait EF Core
+10.0.14 et les tests EF Core 10.0.12. L'ordre a été corrigé : **#44 avant #43**,
+puis nouveau checkout de main et nouvelle pipeline. Aucun build rouge n'a été
+forcé au merge et aucune dépendance n'a été désactivée pour masquer cette erreur.
+
 - #39 : revue de reprise publiée le 1er décembre. Le head est encore celui du
   correctif Docker de novembre. La séparation `remediation-propose` sans secrets /
   `remediation-open-pr` sans build, désormais demandée à Hajar, n'est pas livrée.
@@ -72,7 +92,7 @@ dans le nouveau planning. »
 
 - [ ] PR des endpoints de Freddy relue, contrat respecté et changements intégrés.
 - [ ] Les 14 cas d'attaque et tous les tests existants passent dans la pipeline.
-- [ ] Toutes les PR Dependabot #40–45 sont mergées ou fermées avec justification.
+- [x] Toutes les PR Dependabot #40–45 sont mergées ou fermées avec justification.
 - [ ] Nouvelle version de #39 relue selon les deux jobs demandés.
-- [ ] Captures / liens des runs rouge et vert conservés, sans token ni secret.
+- [ ] Capture et lien du rouge conservés ; ajouter le vert des nouveaux tests après livraison des endpoints, sans token ni secret.
 - [ ] PR de tests approuvée par une autre personne et mergée avant le 6 décembre.
