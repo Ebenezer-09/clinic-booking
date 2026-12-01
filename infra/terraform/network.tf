@@ -78,7 +78,8 @@ resource "azurerm_subnet_network_security_group_association" "db" {
   network_security_group_id = azurerm_network_security_group.db.id
 }
 
-# Pare-feu du subnet des apps : seul HTTPS arrive d'Internet (le port 80 est refusé).
+# Pare-feu du subnet des apps : l'ingress HTTPS est géré par Container Apps (allow_insecure_connections = false)
+# via AzureLoadBalancer ; aucune règle entrante ouverte directement sur Internet.
 resource "azurerm_network_security_group" "apps" {
   name                = "nsg-apps-${local.name}"
   resource_group_name = azurerm_resource_group.main.name
@@ -86,14 +87,14 @@ resource "azurerm_network_security_group" "apps" {
   tags                = local.tags
 
   security_rule {
-    name                       = "allow-https-from-internet"
+    name                       = "allow-https-from-azure-lb"
     priority                   = 100
     direction                  = "Inbound"
     access                     = "Allow"
     protocol                   = "Tcp"
     source_port_range          = "*"
     destination_port_range     = "443"
-    source_address_prefix      = "Internet"
+    source_address_prefix      = "AzureLoadBalancer"
     destination_address_prefix = "*"
   }
 }
