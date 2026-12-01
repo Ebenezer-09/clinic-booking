@@ -1,4 +1,4 @@
-import { useEffect, useState, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import {
   ActivityIndicator,
   FlatList,
@@ -13,6 +13,7 @@ import {
   View,
 } from 'react-native';
 import * as SecureStore from 'expo-secure-store';
+import { SessionLifecycle } from './session-lifecycle.cjs';
 
 type AuthResponse = {
   accessToken: string;
@@ -50,11 +51,15 @@ async function fetchAppointments(token: string): Promise<Appointment[]> {
 }
 
 export default function App() {
+  const sessionLifecycle = useRef<SessionLifecycle | null>(null);
+  if (!sessionLifecycle.current) sessionLifecycle.current = new SessionLifecycle();
+  const lifecycle = sessionLifecycle.current;
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [token, setToken] = useState<string | null>(null);
   const [appointments, setAppointments] = useState<Appointment[]>([]);
   const [loading, setLoading] = useState(true);
+  const [sessionReady, setSessionReady] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -68,7 +73,10 @@ export default function App() {
         if (active) setError('Le stockage sécurisé est indisponible sur cet appareil.');
       })
       .finally(() => {
-        if (active) setLoading(false);
+        if (active) {
+          setSessionReady(true);
+          setLoading(false);
+        }
       });
 
     return () => {
@@ -79,29 +87,41 @@ export default function App() {
   useEffect(() => {
     if (!token) {
       setAppointments([]);
+      if (sessionReady) setLoading(false);
       return;
     }
 
     let active = true;
+    const requestGeneration = lifecycle.snapshot();
     setLoading(true);
     fetchAppointments(token)
       .then((items) => {
-        if (active) {
+        if (active && lifecycle.isCurrent(requestGeneration)) {
           setAppointments(items);
           setError(null);
         }
       })
       .catch(async (cause: unknown) => {
         const message = cause instanceof Error ? cause.message : 'Une erreur est survenue.';
-        if (message === 'SESSION_EXPIRED') {
+        if (message === 'SESSION_EXPIRED' && active && lifecycle.isCurrent(requestGeneration)) {
           try {
-            await SecureStore.deleteItemAsync(TOKEN_KEY);
+            await lifecycle.enqueue(async () => {
+              if (active && lifecycle.isCurrent(requestGeneration)) {
+                await SecureStore.deleteItemAsync(TOKEN_KEY);
+              }
+            });
           } catch {
-            if (active) setError('La session a expiré et le stockage sécurisé n’a pas pu être nettoyé.');
+            if (active && lifecycle.isCurrent(requestGeneration)) {
+              setError('La session a expiré et le stockage sécurisé n’a pas pu être nettoyé.');
+            }
           } finally {
-            if (active) setToken(null);
+            if (active && lifecycle.isCurrent(requestGeneration)) {
+              lifecycle.begin();
+              setToken(null);
+              setAppointments([]);
+            }
           }
-        } else if (active) {
+        } else if (active && lifecycle.isCurrent(requestGeneration)) {
           setError(message);
         }
       })
@@ -112,9 +132,10 @@ export default function App() {
     return () => {
       active = false;
     };
-  }, [token]);
+  }, [lifecycle, sessionReady, token]);
 
   async function signIn() {
+    const signInGeneration = lifecycle.begin();
     setError(null);
     setSubmitting(true);
     try {
@@ -135,29 +156,39 @@ export default function App() {
         throw new Error('Cette application est réservée aux comptes patients.');
       }
 
-      await SecureStore.setItemAsync(TOKEN_KEY, auth.accessToken);
+      await lifecycle.enqueue(async () => {
+        if (lifecycle.isCurrent(signInGeneration)) {
+          await SecureStore.setItemAsync(TOKEN_KEY, auth.accessToken);
+        }
+      });
+      if (!lifecycle.isCurrent(signInGeneration)) return;
       setPassword('');
       setToken(auth.accessToken);
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : 'Connexion impossible.');
+      if (lifecycle.isCurrent(signInGeneration)) {
+        setError(cause instanceof Error ? cause.message : 'Connexion impossible.');
+      }
     } finally {
-      setSubmitting(false);
+      if (lifecycle.isCurrent(signInGeneration)) setSubmitting(false);
     }
   }
 
   async function signOut() {
+    const signOutGeneration = lifecycle.begin();
+    setToken(null);
+    setAppointments([]);
+    setLoading(false);
+    setError(null);
     try {
-      await SecureStore.deleteItemAsync(TOKEN_KEY);
-      setError(null);
+      await lifecycle.enqueue(() => SecureStore.deleteItemAsync(TOKEN_KEY));
     } catch {
-      setError('Impossible de nettoyer la session du stockage sécurisé.');
-    } finally {
-      setToken(null);
-      setAppointments([]);
+      if (lifecycle.isCurrent(signOutGeneration)) {
+        setError('Impossible de nettoyer la session du stockage sécurisé.');
+      }
     }
   }
 
-  if (loading && !token) {
+  if (!sessionReady && !token) {
     return <Centered><ActivityIndicator size="large" color="#176b62" /></Centered>;
   }
 
