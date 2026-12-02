@@ -12,7 +12,6 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Npgsql;
 using Xunit;
-using Xunit.Sdk;
 
 namespace ClinicBooking.Api.Tests;
 
@@ -21,14 +20,14 @@ public sealed class AppointmentConcurrencyPostgresTests
     private const string TestSigningKey = "postgres-concurrency-test-key-at-least-32-bytes";
     private const string ConnectionStringEnvironmentVariable = "CLINICBOOKING_TEST_POSTGRES";
 
-    [Fact]
+    [PostgresFact]
     public async Task ConcurrentBookingsForTheSameDoctorSlot_OnlyOneIsCreated_AndCancelledSlotCanBeRebooked()
     {
         var baseConnectionString = Environment.GetEnvironmentVariable(ConnectionStringEnvironmentVariable);
         if (string.IsNullOrWhiteSpace(baseConnectionString))
         {
-            throw SkipException.ForSkip(
-                $"Set {ConnectionStringEnvironmentVariable} to a disposable PostgreSQL database to run this integration test.");
+            throw new InvalidOperationException(
+                $"Set {ConnectionStringEnvironmentVariable} before running this PostgreSQL integration test.");
         }
 
         var schema = $"appointment_concurrency_{Guid.NewGuid():N}";
@@ -159,6 +158,18 @@ public sealed class AppointmentConcurrencyPostgresTests
             builder.UseSetting("Jwt:Audience", "ClinicBooking.Tests");
             builder.UseSetting("Database:MigrateOnStartup", "true");
             builder.UseSetting("Seed:Enabled", "false");
+        }
+    }
+}
+
+public sealed class PostgresFactAttribute : FactAttribute
+{
+    public PostgresFactAttribute()
+    {
+        if (string.IsNullOrWhiteSpace(
+                Environment.GetEnvironmentVariable("CLINICBOOKING_TEST_POSTGRES")))
+        {
+            Skip = "Set CLINICBOOKING_TEST_POSTGRES to a disposable PostgreSQL database to run this integration test.";
         }
     }
 }
