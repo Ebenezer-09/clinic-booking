@@ -161,3 +161,20 @@ compose). Résultats attendus (vérifiés le 3 novembre 2026) :
 
 Les mêmes cas sont couverts automatiquement par `tests/ClinicBooking.Api.Tests/Security/AuthTests.cs`
 (base EF Core en mémoire).
+
+## Concurrence des réservations PostgreSQL
+
+La base protège le créneau avec un index unique partiel sur médecin/date pour les statuts
+actifs. Le test concurrent réel utilise un schéma temporaire dédié dans une base PostgreSQL
+jetable et le supprime à la fin. L'utilisateur PostgreSQL doit pouvoir créer et supprimer
+des schémas :
+
+```bash
+export CLINICBOOKING_TEST_POSTGRES='Host=localhost;Port=5432;Database=clinic_booking_test;Username=postgres;Password=...'
+dotnet test tests/ClinicBooking.Api.Tests/ClinicBooking.Api.Tests.csproj \
+  --filter FullyQualifiedName~AppointmentConcurrencyPostgresTests
+```
+
+Sans cette variable, xUnit marque uniquement ce test d'intégration comme ignoré. Il vérifie
+deux réservations simultanées (une réponse 201 et une 409), l'unicité persistée et la
+possibilité de réserver le créneau après annulation.

@@ -4,6 +4,7 @@ using ClinicBooking.Api.Data;
 using ClinicBooking.Api.Models;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
+using Npgsql;
 
 namespace ClinicBooking.Api.Appointments;
 
@@ -144,10 +145,24 @@ public static class AppointmentEndpoints
         };
 
         db.Appointments.Add(appointment);
-        await db.SaveChangesAsync(cancellationToken);
+        try
+        {
+            await db.SaveChangesAsync(cancellationToken);
+        }
+        catch (DbUpdateException exception) when (IsActiveDoctorSlotViolation(exception))
+        {
+            return TypedResults.Conflict(new { message = "Ce créneau est déjà réservé." });
+        }
 
         return TypedResults.Created($"/api/appointments/{appointment.Id}", appointment.ToDto());
     }
+
+    private static bool IsActiveDoctorSlotViolation(DbUpdateException exception) =>
+        exception.GetBaseException() is PostgresException
+        {
+            SqlState: PostgresErrorCodes.UniqueViolation,
+            ConstraintName: Appointment.ActiveDoctorSlotIndex
+        };
 
     private static async Task<IResult> CancelAppointment(
         Guid id,
